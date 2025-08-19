@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Análisis de Supervivencia en Salud Ocupacional</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+      MathJax = {
+        tex: {
+          inlineMath: [['$', '$']],
+          displayMath: [['$$', '$$'], ['\[', '\]']]
+        }
+      };
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Un gris azulado claro */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            box-sizing: border-box;
+        }
+        .presentation-container {
+            width: 100%;
+            max-width: 960px; /* Ancho máximo para una presentación cómoda */
+            background-color: #ffffff;
+            border-radius: 20px;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            min-height: 70vh; /* Altura mínima para asegurar espacio */
+            position: relative;
+        }
+        .slide {
+            padding: 40px;
+            display: none; /* Las diapositivas están ocultas por defecto */
+            flex-grow: 1;
+            overflow-y: auto; /* Permite scroll si el contenido es muy largo */
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .navigation-buttons {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 40px;
+            background-color: #e2e8f0; /* Un gris claro para la barra de navegación */
+            border-top: 1px solid #cbd5e1;
+            border-radius: 0 0 20px 20px; /* Bordes redondeados solo en la parte inferior */
+        }
+        .nav-button {
+            padding: 12px 25px;
+            font-size: 1.1em;
+            font-weight: 600;
+            color: #ffffff;
+            background-color: #3b82f6; /* Azul vibrante */
+            border: none;
+            border-radius: 12px; /* Bordes más redondeados */
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.2s ease, box-shadow 0.3s ease;
+            box-shadow: 0 4px 8px rgba(59, 130, 246, 0.3);
+        }
+        .nav-button:hover {
+            background-color: #2563eb; /* Azul más oscuro al pasar el ratón */
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(59, 130, 246, 0.4);
+        }
+        .nav-button:disabled {
+            background-color: #9ca3af; /* Gris para botones deshabilitados */
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+        h1 {
+            color: #1a202c; /* Gris oscuro casi negro */
+            font-size: 2.8em;
+            font-weight: 700;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        h2 {
+            color: #2d3748; /* Gris más oscuro */
+            font-size: 2.2em;
+            font-weight: 600;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #60a5fa; /* Una línea azul debajo del título */
+            padding-bottom: 10px;
+        }
+        h3 {
+            color: #4a5568; /* Gris intermedio */
+            font-size: 1.6em;
+            font-weight: 500;
+            margin-top: 25px;
+            margin-bottom: 10px;
+        }
+        p {
+            color: #4a5568;
+            font-size: 1.1em;
+            line-height: 1.7;
+            margin-bottom: 15px;
+        }
+        ul {
+            list-style-type: disc;
+            margin-left: 30px;
+            color: #4a5568;
+            font-size: 1.1em;
+            line-height: 1.7;
+            margin-bottom: 15px;
+        }
+        li {
+            margin-bottom: 8px;
+        }
+        strong {
+            color: #1a202c;
+            font-weight: 600;
+        }
+        em {
+            color: #3b82f6;
+            font-style: normal;
+        }
+        .activity-box {
+            background-color: #e0f2f7; /* Azul claro muy suave */
+            border-left: 5px solid #00bcd4; /* Cian para el borde */
+            padding: 20px;
+            margin-top: 30px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
+        }
+        .activity-box p {
+            font-size: 1.15em;
+            font-weight: 500;
+            color: #00796b; /* Verde azulado oscuro */
+        }
+        .activity-box span {
+            font-weight: bold;
+            color: #00796b;
+        }
+        .flex-center {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            height: 100%; /* Asegura que ocupe todo el espacio de la diapositiva */
+        }
+        .image-placeholder {
+            background-color: #edf2f7;
+            border: 2px dashed #a0aec0;
+            border-radius: 10px;
+            color: #718096;
+            padding: 30px;
+            margin: 20px 0;
+            text-align: center;
+            font-style: italic;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1em;
+        }
+        .footer-text {
+            font-size: 0.9em;
+            color: #718096;
+            text-align: center;
+            margin-top: auto; /* Empuja el footer hacia abajo */
+            padding-top: 20px;
+            border-top: 1px dashed #e2e8f0;
+        }
+
+        /* Estilos específicos para pantallas pequeñas */
+        @media (max-width: 768px) {
+            .presentation-container {
+                border-radius: 10px;
+                box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+            }
+            .slide {
+                padding: 20px;
+            }
+            .navigation-buttons {
+                padding: 15px 20px;
+                border-radius: 0 0 10px 10px;
+            }
+            .nav-button {
+                padding: 10px 15px;
+                font-size: 1em;
+                border-radius: 8px;
+            }
+            h1 {
+                font-size: 2em;
+            }
+            h2 {
+                font-size: 1.8em;
+            }
+            h3 {
+                font-size: 1.4em;
+            }
+            p, ul, .activity-box p {
+                font-size: 1em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation-container">
+        <!-- Diapositivas -->
+        <div class="slide active" id="slide1">
+            <div class="flex-center">
+                <h1>Análisis de Supervivencia: <br> Una Herramienta Esencial en Salud Ocupacional</h1>
+                <p class="text-xl text-gray-700">Dr. Alejandro Sepúlveda</p>
+                <p class="footer-text mt-8">Magíster en Salud Ocupacional</p>
+            </div>
+        </div>
+
+        <div class="slide" id="slide2">
+            <h2>¿Qué es el Análisis de Supervivencia? 🤔</h2>
+            <p>Imagina que quieres entender cuánto tiempo pasa hasta que algo "interesante" sucede. En salud ocupacional, esto podría ser:</p>
+            <ul class="list-disc pl-5">
+                <li>El tiempo desde que un trabajador vuelve al trabajo hasta que sufre una **reincidencia** de una lesión.</li>
+                <li>El tiempo que tarda una cohorte de trabajadores expuestos a un agente químico en desarrollar una **enfermedad** específica.</li>
+                <li>El tiempo que un equipo de protección personal (EPP) mantiene su **eficacia** antes de necesitar reemplazo.</li>
+            </ul>
+            <p>El <strong>Análisis de Supervivencia</strong> es un conjunto de métodos estadísticos que nos permite estudiar precisamente esos <em>tiempos hasta que ocurre un evento</em>.</p>
+            <div class="activity-box">
+                <p><span>Pregunta para reflexionar:</span> ¿Qué otros "eventos" de interés podrían estudiar en sus trabajos usando esta idea?</p>
+            </div>
+        </div>
+
+        <div class="slide" id="slide3">
+            <h2>¿Por Qué no Basta con un Promedio Simple? 💡</h2>
+            <p>A primera vista, podríamos pensar: "¿Por qué no solo calculamos el promedio de tiempo hasta el evento?" Aquí es donde el análisis de supervivencia brilla, porque considera dos aspectos cruciales:</p>
+            <ul class="list-disc pl-5">
+                <li>
+                    <strong>El tiempo importa:</strong> No es lo mismo si un evento ocurre en 1 mes que en 5 años. Este análisis considera la secuencia temporal.
+                </li>
+                <li>
+                    <strong>¡El desafío de la "Censura"!</strong> Este es el punto más importante y diferente.
+                    <p class="ml-4">Imagina que estás siguiendo a un grupo de trabajadores, pero:</p>
+                    <ul class="list-disc pl-5">
+                        <li>Algunos trabajadores <strong>se retiran</strong> del estudio antes de que ocurra el evento.</li>
+                        <li>El <strong>estudio termina</strong>, y algunos trabajadores aún no han experimentado el evento.</li>
+                        <li>¡No sabemos si les ocurrirá en el futuro!</li>
+                    </ul>
+                    <p class="ml-4">Estos casos se llaman "datos censurados". El análisis de supervivencia tiene técnicas especiales para incluir estos datos incompletos en el análisis sin sesgar los resultados. ¡Un promedio simple no sabría qué hacer con ellos!</p>
+                </li>
+            </ul>
+        </div>
+
+        <div class="slide" id="slide4">
+            <h2>Conceptos Clave (I): Tiempo al Evento y Censura ⏰</h2>
+            <p>Para que hablemos el mismo idioma, definamos dos ideas fundamentales:</p>
+            <h3>1. Tiempo al Evento:</h3>
+            <ul class="list-disc pl-5">
+                <li>Es el lapso desde un punto inicial (ej. inicio del empleo, diagnóstico, recuperación) hasta que sucede el "evento de interés".</li>
+                <li>Debe estar claramente definido: ¿Cuándo empieza a contar el tiempo? ¿Qué se considera exactamente el "evento"?</li>
+            </ul>
+            <h3>2. Censura a la Derecha:</h3>
+            <p>Es el tipo más común en este análisis. Significa que sabemos que el evento <strong>no ha ocurrido</strong> hasta cierto punto en el tiempo, pero <strong>no sabemos si ocurrirá después</strong> de ese punto. Puede pasar por:</p>
+            <ul class="list-disc pl-5">
+                <li><strong>Pérdida de seguimiento:</strong> El participante se va del estudio.</li>
+                <li><strong>Fin del estudio:</strong> La investigación concluye antes de que el evento ocurra en algunos participantes.</li>
+                <li>El participante experimenta un evento <strong>competitivo</strong> (ej. fallece por otra causa antes de la que estudiamos).</li>
+            </ul>
+            <img src="slide4.png" alt="Descripción de la imagen" class="w-full h-auto rounded-lg shadow-md">
+            <p class="footer-text">Entender la censura es el primer paso para dominar el análisis de supervivencia.</p>
+        </div>
+
+        <div class="slide" id="slide5">
+            <h2>Conceptos Clave (II): La Función de Supervivencia (S(t)) 📉</h2>
+            <p>La Función de Supervivencia es el corazón de este análisis. La representamos como $S(t)$ y nos dice:</p>
+            <p class="text-center text-xl font-bold text-blue-700">"$S(t)$ es la probabilidad de que un individuo sobreviva más allá del tiempo $t$ sin experimentar el evento."</p>
+            <p>En otras palabras, es la probabilidad de <em>no</em> tener el evento hasta un momento dado. Cuanto más alto sea $S(t)$, mejor es la "supervivencia" (o, en nuestro contexto, la probabilidad de no experimentar el evento de interés).</p>
+            <h3>Representación Gráfica: Curvas de Kaplan-Meier</h3>
+            <p>La forma más popular y visual de mostrar la función de supervivencia es a través de las <strong>Curvas de Kaplan-Meier</strong>.</p>
+            <ul class="list-disc pl-5">
+                <li>Son gráficos escalonados.</li>
+                <li>El eje horizontal ($X$) es el tiempo.</li>
+                <li>El eje vertical ($Y$) es la probabilidad de supervivencia (de 0 a 1).</li>
+                <li>Cada "escalón" baja cuando ocurre un evento.</li>
+                <li>La "caída" en la curva nos da una idea del riesgo.</li>
+            </ul>
+            <img src="slide5.png" alt="Curva de sobrevida" class="w-full h-auto rounded-lg shadow-md">
+            <p>¡Veremos cómo generar e interpretar estas curvas usando "Real Statistics" en Excel con uno de sus ejemplos!</p>
+        </div>
+
+        <div class="slide" id="slide6">
+            <h2>Visualizando la Supervivencia: Curvas de Kaplan-Meier en Detalle 📊</h2>
+            <p>Vamos a ver cómo se leen estas curvas, que son muy intuitivas una vez que les coges el truco:</p>
+            <ul class="list-disc pl-5">
+                <li><strong>Eje X (Tiempo):</strong> Nos indica el tiempo transcurrido desde el inicio del seguimiento (ej. meses, años, días de trabajo).</li>
+                <li><strong>Eje Y (Probabilidad de Supervivencia):</strong> Va de 1.0 (100% de probabilidad al inicio) a 0.0. Representa la proporción de individuos que aún no han experimentado el evento en cada momento.</li>
+                <li><strong>Los Escalones:</strong> Cada vez que la curva "baja un escalón", significa que ha ocurrido uno o más eventos en ese momento. Los puntos de censura también se suelen indicar (a veces con una "cruz" pequeña) pero no causan una bajada del escalón.</li>
+            </ul>
+            <img src="slide5.png" alt="Curva de sobrevida" class="w-full h-auto rounded-lg shadow-md">
+            <div class="activity-box">
+                <p><span>Actividad de Interpretación:</span> Si ven una curva de Kaplan-Meier que baja rápidamente, ¿qué les diría eso sobre la ocurrencia del evento? Y si la curva se mantiene alta y plana, ¿qué implica?</p>
+            </div>
+        </div>
+
+        <div class="slide" id="slide7">
+            <h2>Comparando Grupos: El Test de Log-Rank (¿Son Diferentes?) 👥</h2>
+            <p>A menudo, en salud ocupacional, queremos comparar la "supervivencia" (o el tiempo hasta el evento) entre diferentes grupos de trabajadores. Por ejemplo:</p>
+            <ul class="list-disc pl-5">
+                <li>Trabajadores que usan un tipo de EPP vs. otro tipo.</li>
+                <li>Trabajadores expuestos a un factor de riesgo vs. no expuestos.</li>
+                <li>Hombres vs. Mujeres.</li>
+            </ul>
+            <p>El <strong>Test de Log-Rank</strong> es una prueba estadística que nos ayuda a responder a la pregunta: "<em>¿Hay una diferencia significativa en las curvas de supervivencia entre estos grupos?</em>"</p>
+            <p>La idea es ver si las diferencias observadas entre las curvas de Kaplan-Meier de dos o más grupos son lo suficientemente grandes como para no ser solo una casualidad.</p>
+            <img src="slide7.png" alt="Comparación de curva de sobrevida" class="w-full h-auto rounded-lg shadow-md">
+            <p class="footer-text">Este test nos da un valor "p" para decirnos si la diferencia es estadísticamente significativa.</p>
+            <p>¡Usaremos este test en Excel con "Real Statistics" para comparar dos grupos de trabajadores en uno de sus ejemplos!</p>
+        </div>
+
+        <div class="slide" id="slide8">
+            <h2>Factores de Riesgo: El Modelo de Riesgos Proporcionales de Cox ⚙️</h2>
+            <p>Cuando tenemos muchas variables que podrían influir en el tiempo hasta el evento (edad, tipo de trabajo, años de experiencia, género, etc.), necesitamos un método más sofisticado. Aquí entra el <strong>Modelo de Riesgos Proporcionales de Cox</strong> (o simplemente "Regresión de Cox").</p>
+            <p>Este modelo nos permite:</p>
+            <ul class="list-disc pl-5">
+                <li>Evaluar el efecto de <strong>múltiples variables</strong> al mismo tiempo.</li>
+                <li>Determinar qué variables están asociadas con un <strong>mayor o menor riesgo</strong> de que el evento ocurra en un momento dado, controlando por otras variables.</li>
+            </ul>
+            <h3>La Clave del Modelo de Cox: El "Hazard Ratio" (HR)</h3>
+            <p>El resultado más importante del modelo de Cox es el <strong>Hazard Ratio (HR)</strong>. Piensen en él como una medida de riesgo relativo:</p>
+            <ul class="list-disc pl-5">
+                <li>Si <strong>HR = 1</strong>: No hay diferencia en el riesgo entre los grupos (o por cada unidad de aumento en la variable, el riesgo se mantiene igual).</li>
+                <li>Si <strong>HR > 1</strong>: La variable se asocia con un <strong>mayor riesgo</strong> del evento. Por ejemplo, un HR de 2 significa que el riesgo es el doble.</li>
+                <li>Si <strong>HR < 1</strong>: La variable se asocia con un <strong>menor riesgo</strong> del evento (un efecto protector). Por ejemplo, un HR de 0.5 significa la mitad del riesgo.</li>
+            </ul>
+            <p class="footer-text">El modelo de Cox es una herramienta potente para la epidemiología ocupacional.</p>
+            <p>¡Analizaremos un ejemplo de regresión de Cox con sus datos en Excel para ver cómo se calculan e interpretan estos HR!</p>
+        </div>
+
+        <div class="slide" id="slide9">
+            <h2>Interpretando Resultados del Modelo de Cox (HR y Más) 📖</h2>
+            <p>Veamos un ejemplo práctico de cómo interpretar un Hazard Ratio:</p>
+            <p>Si el análisis de Cox nos dice que, para trabajadores expuestos a un cierto ruido (vs. no expuestos), el <strong>HR de hipoacusia es 1.8 (IC 95%: 1.2 - 2.5)</strong>:</p>
+            <ul class="list-disc pl-5">
+                <li>Significa que los trabajadores expuestos tienen <strong>1.8 veces más riesgo</strong> de desarrollar hipoacusia en cualquier momento dado, comparado con los no expuestos, <em>ajustando por otras variables</em> (como la edad o el tiempo en el puesto).</li>
+                <li>El <strong>Intervalo de Confianza (IC 95%)</strong> nos da un rango de valores probables para el HR verdadero. Si este intervalo NO incluye el 1 (como en nuestro ejemplo, donde va de 1.2 a 2.5), consideramos que la asociación es estadísticamente significativa.</li>
+            </ul>
+            <p>La gran ventaja del modelo de Cox es que nos permite aislar el efecto de cada variable, controlando por el impacto de las demás. Esto es crucial para identificar los verdaderos factores de riesgo en entornos complejos.</p>
+            <div class="activity-box">
+                <p><span>Pregunta para discutir:</span> ¿Por qué creen que es importante "ajustar por otras variables" en un análisis como este?</p>
+            </div>
+        </div>
+
+        <div class="slide" id="slide10">
+            <h2>¡Manos a la Obra! Ejemplos en Excel con "Real Statistics" 💻</h2>
+            <p>¡Ahora que ya hemos explorado los conceptos, es el momento de aplicar todo esto con sus propios datos y la herramienta <strong>"Real Statistics" en Excel</strong>!</p>
+            <p>Recuerden que ya hemos mencionado cómo se aplica a las curvas de Kaplan-Meier, el test de Log-Rank y la regresión de Cox. Aquí reforzaremos los pasos generales:</p>
+            <ol>
+                <li><strong>Organizar los datos:</strong> Necesitarán una columna para el <em>tiempo al evento</em> y otra columna para el <em>estado del evento</em> (ej. 1 si el evento ocurrió, 0 si fue censurado). Si van a comparar grupos o usar el modelo de Cox, necesitarán columnas adicionales para las variables (grupo, edad, etc.).</li>
+                <li><strong>Abrir "Real Statistics":</strong> Asegúrense de tener el complemento instalado y habilitado en Excel.</li>
+                <li><strong>Seleccionar la herramienta adecuada:</strong>
+                    <ul class="list-disc pl-5">
+                        <li>Para <strong>Curvas de Kaplan-Meier</strong> y <strong>Test de Log-Rank</strong>: Busquen las opciones relacionadas con "Survival Analysis" o "Kaplan-Meier".</li>
+                        <li>Para el <strong>Modelo de Cox</strong>: Busquen "Cox Regression" o similar.</li>
+                    </ul>
+                </li>
+                <li><strong>Introducir los rangos de datos:</strong> La herramienta les pedirá que seleccionen dónde están sus datos de tiempo, estado y covariables.</li>
+                <li><strong>Interpretar la salida:</strong> Analizaremos juntos los resultados (tablas de supervivencia, p-valores del Log-Rank, Hazard Ratios del Cox y sus intervalos de confianza).</li>
+            </ol>
+            <div class="activity-box">
+                <p><span>Actividad Práctica:</span> Vamos a abrir los archivos de Excel y trabajaremos en un ejemplo de Kaplan-Meier para comparar la reincorporación laboral entre dos grupos de trabajadores lesionados. Luego, si el tiempo lo permite, pasaremos a un ejemplo de regresión de Cox. ¡Traigan sus laptops!</p>
+            </div>
+            <p class="footer-text">La práctica es clave para entender y aplicar el análisis de supervivencia.</p>
+        </div>
+
+        <div class="slide" id="slide11">
+            <h2>Aplicaciones Clave en Salud Ocupacional 🏥</h2>
+            <p>¿Dónde pueden usar el análisis de supervivencia en su práctica diaria?</p>
+            <ul class="list-disc pl-5">
+                <li><strong>Estudio de la reincidencia de lesiones:</strong> Evaluar la efectividad de programas de rehabilitación o retorno al trabajo.</li>
+                <li><strong>Tiempo hasta el desarrollo de enfermedades ocupacionales:</strong> Identificar la latencia de enfermedades relacionadas con exposiciones específicas en el lugar de trabajo.</li>
+                <li><strong>Evaluación de la eficacia de intervenciones preventivas:</strong> Medir si una nueva política de seguridad o un programa de formación reducen el tiempo hasta el primer accidente o lesión.</li>
+                <li><strong>Análisis de la duración de incapacidades laborales:</strong> Entender qué factores influyen en el tiempo que un trabajador permanece de baja por enfermedad o lesión.</li>
+                <li><strong>Durabilidad de medidas de control o EPP:</strong> Cuánto tiempo un sistema de ventilación o un tipo de guante protector mantiene su función óptima.</li>
+            </ul>
+            <p class="footer-text">¡Las posibilidades son muchas una vez que dominan la lógica!</p>
+        </div>
+
+        <div class="slide" id="slide12">
+            <h2>Resumen y Conclusiones Finales ✨</h2>
+            <p>Hemos recorrido un camino importante en el Análisis de Supervivencia. Recordemos los puntos clave:</p>
+            <ul class="list-disc pl-5">
+                <li>El <strong>Análisis de Supervivencia</strong> es ideal para estudiar el <strong>tiempo hasta que ocurre un evento</strong>, manejando de forma única los datos incompletos (<strong>censura</strong>).</li>
+                <li>Las <strong>Curvas de Kaplan-Meier</strong> son una forma visual y clara de describir la probabilidad de no experimentar el evento a lo largo del tiempo.</li>
+                <li>El <strong>Test de Log-Rank</strong> nos ayuda a comparar si las curvas de supervivencia son significativamente diferentes entre grupos.</li>
+                <li>El <strong>Modelo de Riesgos Proporcionales de Cox</strong> nos permite identificar y cuantificar el efecto de múltiples <strong>factores de riesgo</strong> (usando el <strong>Hazard Ratio</strong>) sobre el tiempo al evento, controlando por otras variables.</li>
+            </ul>
+            <p>Esta es una herramienta extremadamente valiosa para la investigación y la toma de decisiones basada en evidencia en el campo de la salud ocupacional, ayudándoles a entender mejor los riesgos y la efectividad de sus intervenciones.</p>
+            <p class="footer-text">¡Gracias por su atención y entusiasmo!</p>
+        </div>
+
+        <div class="slide" id="slide13">
+            <div class="flex-center">
+                <h2>¡Preguntas y Reflexión Final! 🗣️</h2>
+                <p class="text-xl text-gray-700 mb-8">Estoy aquí para responder a sus dudas y para que sigamos explorando cómo aplicar esto en sus casos reales.</p>
+                <div class="activity-box w-full max-w-md">
+                    <p class="text-center"><span>¿Qué desafío en su trabajo actual creen que podría ser abordado con el análisis de supervivencia?</span></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Botones de navegación -->
+        <div class="navigation-buttons">
+            <button id="prevBtn" class="nav-button">← Anterior</button>
+            <button id="nextBtn" class="nav-button">Siguiente →</button>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+
+        function showSlide(index) {
+            slides.forEach((slide, i) => {
+                if (i === index) {
+                    slide.classList.add('active');
+                } else {
+                    slide.classList.remove('active');
+                }
+            });
+            updateButtons();
+        }
+
+        function updateButtons() {
+            prevBtn.disabled = currentSlide === 0;
+            nextBtn.disabled = currentSlide === slides.length - 1;
+        }
+
+        prevBtn.addEventListener('click', () => {
+            if (currentSlide > 0) {
+                currentSlide--;
+                showSlide(currentSlide);
+            }
+        });
+
+        nextBtn.addEventListener('click', () => {
+            if (currentSlide < slides.length - 1) {
+                currentSlide++;
+                showSlide(currentSlide);
+            }
+        });
+
+        // Initial load
+        document.addEventListener('DOMContentLoaded', () => {
+            showSlide(currentSlide);
+        });
+    </script>
+</body>
+</html>
